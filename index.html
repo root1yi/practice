@@ -14,7 +14,7 @@
 html,body{height:100%;margin:0;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input{-webkit-user-select:text;user-select:text}
 body{background:radial-gradient(120% 80% at 50% 0,var(--top,#3b2670),var(--bg));color:var(--ink);font-family:Jua,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
-header{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;padding:12px 14px 0;box-sizing:border-box;font-size:20px;gap:6px}
+header{width:100%;max-width:480px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px 14px 0;box-sizing:border-box;font-size:20px;gap:6px}
 .moves{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:linear-gradient(#ffd966,#ff9f1c);color:#3a2300;box-shadow:0 3px 0 #a15c00,0 6px 10px #0006;flex:none}
 .moves i{font-style:normal;font-size:14px;line-height:1}
 .moves b{font-weight:400;font-size:26px;line-height:1}
@@ -31,8 +31,8 @@ header{width:100%;max-width:480px;display:flex;justify-content:space-between;ali
 .note{font-size:14px;opacity:.75;margin:2px 0}
 #nick{width:100%;box-sizing:border-box;font:inherit;font-size:20px;padding:10px;border-radius:12px;border:2px solid var(--gold);background:#0004;color:var(--ink);margin:6px 0}
 .go{font:inherit;font-size:22px;background:var(--gold);color:#3a2300;border:0;border-radius:14px;padding:10px 28px;margin-top:6px}
-#goals{display:flex;gap:6px}
-.goal{display:flex;align-items:center;gap:6px;background:var(--panel);border-radius:14px;padding:5px 10px;font-size:20px}
+#goals{display:flex;gap:6px;flex:1 1 0;min-width:0;flex-wrap:wrap}
+.goal{display:flex;align-items:center;gap:6px;background:var(--panel);border-radius:14px;padding:4px 8px;font-size:18px}
 .dot{width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:inset -3px -3px 0 #0004}
 .goal.done{opacity:.45}
 #board{position:relative;border-radius:18px;background:repeating-conic-gradient(var(--b2,#241a3d) 0 25%,var(--b1,#1c1430) 0 50%) 0 0/calc(var(--S)*2) calc(var(--S)*2);box-shadow:0 10px 30px #0008;overflow:hidden}
@@ -50,7 +50,7 @@ header{width:100%;max-width:480px;display:flex;justify-content:space-between;ali
 .ball .g{background:conic-gradient(#ff4d6d,#ffb703,#3ddc84,#38b6ff,#b66dff,#ff4d6d);font-size:calc(var(--S)*.55);box-shadow:0 0 14px 3px #fff9}
 .box .g{border-radius:12%;font-size:calc(var(--S)*.42);background:repeating-linear-gradient(45deg,#0000 0 6px,#0002 6px 8px),var(--c);border:3px solid #6b3f17}
 #sc{font-size:16px;color:var(--gold);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 12px;box-sizing:border-box}
-#lv{white-space:nowrap;flex:none}
+#lv{white-space:nowrap;flex:0 0 100%;text-align:center;font-size:22px;line-height:1.1}
 .goal{white-space:nowrap}
 .chb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font:inherit;font-size:20px;color:var(--ink);background:var(--panel);border:2px solid transparent;border-radius:14px;padding:14px;margin-bottom:10px;text-align:left}
 .chb small{font-size:14px;opacity:.8;text-align:right}
@@ -403,7 +403,7 @@ function end(win){
 function clearSel(){if(sel){sel.el.classList.remove('sel');sel=null}}
 function init(rs){
   ob=obOf(Math.floor((level-1)/30));applyTheme(Math.floor((level-1)/30));armed=null;bar();
-  S=Math.floor(Math.min(innerWidth-24,innerHeight-325,480)/N);
+  S=Math.floor(Math.min(innerWidth-24,innerHeight-355,480)/N);
   board.innerHTML='';board.style.width=board.style.height=S*N+'px';board.style.setProperty('--S',S+'px');
   grid=Array.from({length:N},()=>Array(N).fill(null));
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){let k;do{k=rnd()}while((c>1&&grid[r][c-1].color===k&&grid[r][c-2].color===k)||(r>1&&grid[r-1][c].color===k&&grid[r-2][c].color===k));grid[r][c]=mk(r,c,k)}
