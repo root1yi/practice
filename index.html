@@ -56,6 +56,9 @@ header{width:100%;max-width:480px;display:flex;flex-wrap:wrap;justify-content:sp
 .chb small{font-size:14px;opacity:.8;text-align:right}
 .chb.cur{border-color:var(--gold)}
 .chb:disabled{opacity:.4}
+.tabs{display:flex;gap:8px;width:100%;max-width:440px;margin:6px 0}
+.tab{flex:1;font:inherit;font-size:18px;padding:10px;border:0;border-radius:12px;background:var(--panel);color:var(--ink)}
+.tab.on{background:var(--gold);color:#3a2300}
 .track{position:relative;width:150px;height:32px;background:var(--panel);border-radius:16px}
 .ch{position:absolute;top:2px;font-size:22px;transition:left .3s}
 .door{position:absolute;right:6px;top:2px;font-size:22px}
@@ -291,7 +294,7 @@ async function settle(swapped){
     const pick=x=>x.cells.find(t=>swapped.includes(t))||x.cells[x.cells.length>>1];
     rs.forEach(x=>{const L=x.cells.length,p=pick(x);
       if(L>=5)spawn.push({r:p.r,c:p.c,color:-1,type:'ball'});
-      else if(L===4)spawn.push({r:p.r,c:p.c,color:p.color,type:x.h?'rh':'rv'})});
+      else if(L===4&&!x.cells.some(t=>cnt.get(t)>1))spawn.push({r:p.r,c:p.c,color:p.color,type:x.h?'rh':'rv'})});
     cnt.forEach((v,t)=>{if(v>1&&!spawn.some(s=>s.r===t.r&&s.c===t.c))spawn.push({r:t.r,c:t.c,color:t.color,type:'bomb'})});
     swapped=[];await clearSet(hit,spawn,rs.map(x=>x.cells));chain++;
   }
@@ -503,7 +506,7 @@ function addPts(n){ls.set('sg-pts',wallet()+n)}
 function showMenu(){
   menuOn=true;$('#ov').classList.remove('on');
   const best=rd('sg-best');
-  let h=`<h1>💎 별빛 젬</h1><div class="pts">보유 점수 ${wallet().toLocaleString()}</div><div class="acct">👤 ${E(nick)} · ${cloud?'☁️ 계정에 저장 중':'💾 이 기기에만 저장'} <button onclick="showAccounts()">계정 선택</button>${standalone()?'':' <button onclick="showInstall()">📱 설치 방법</button>'}</div><div class="nav2"><button onclick="showShop()">🛒 상점</button><button onclick="showHelp()">📖 아이템 설명</button><button id="sndb" style="flex:none" onclick="toggleSnd()">${snd?'🔊':'🔇'}</button></div>`;
+  let h=`<h1>💎 별빛 젬</h1><div class="pts">보유 점수 ${wallet().toLocaleString()}</div><div class="acct">👤 ${E(nick)} · ${cloud?'☁️ 계정에 저장 중':'💾 이 기기에만 저장'} <button onclick="showAccounts()">계정 선택</button>${standalone()?'':' <button onclick="showInstall()">📱 설치 방법</button>'}</div><div class="nav2"><button onclick="showShop()">🛒 상점</button><button onclick="showHelp()">📖 설명</button><button id="sndb" style="flex:none" onclick="toggleSnd()">${snd?'🔊':'🔇'}</button></div>`;
   const nch=openChapters();
   h+='<section><h2>챕터 선택</h2>';
   for(let ci=0;ci<nch;ci++){const lock=ci*30+1>cleared+1,cl=Math.max(0,Math.min(30,cleared-ci*30));
@@ -545,31 +548,32 @@ function showShop(msg=''){
   $('#menu').innerHTML=h;$('#menu').classList.add('on');
   $('#menu').querySelectorAll('.shop button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(wallet()<price(k))return;addPts(-price(k));boost[k]++;saveB();sfx('buy');showShop(BOOST[k][0]+' '+BOOST[k][1]+' 구매!')});
 }
-function showHelp(){
-  menuOn=true;$('#ov').classList.remove('on');
-  const best={},top=0;
-  let h='<button class="nav" onclick="showMenu()">← 메인</button><h1>아이템 설명</h1><section><div id="lvls">';
-  for(let i=1;i<=top;i++){const ok=i<=cleared+1,c=clr[i];
-    h+=`<button class="lb${i===cleared+1?' cur':''}" data-l="${i}" ${ok?'':'disabled'}>${i%5===0?'🚪':''}${ok?i:'🔒'+i}<small>${c?c+'번 만에 클리어':ok?'도전 가능':'잠김'}</small><small>${best[i]?'최고 '+best[i].toLocaleString():''}</small></button>`}
-  h+=`</div></section><section><h2>아이템 사용법</h2><div class="help">
-<p>🔨 <b>망치</b> (보유 ${boost.h}): 버튼을 누른 뒤 블록을 탭하면 그 블록 1개가 사라져요. 상자는 1칸 깨져요.</p>
-<p>🧹 <b>빗자루</b> (보유 ${boost.b}): 버튼을 누른 뒤 블록을 탭하면 그 줄(가로)이 모두 사라져요.</p>
-<p>🔀 <b>섞기</b> (보유 ${boost.s}): 누르면 판이 다시 섞여요. 부스터는 수를 쓰지 않아요.</p>
-<p>🎁 레벨을 클리어하면 아주 낮은 확률(약 4%)로 부스터가 1개 늘어요. 🛒 상점에서 점수로 더 살 수 있어요. 클리어하고 남은 움직임은 그 수만큼 특수 블록으로 바뀔어 하나씩 터지고, 이미 있던 특수 블록도 함께 터져 보너스 점수가 돼요.</p>
+function showHelp(tab){
+  tab=tab||'item';menuOn=true;$('#ov').classList.remove('on');
+  const IT=`<p>🔨 <b>망치</b> (보유 ${boost.h}): ${DESC.h}</p>
+<p>🧹 <b>빗자루</b> (보유 ${boost.b}): ${DESC.b}</p>
+<p>🔀 <b>섞기</b> (보유 ${boost.s}): ${DESC.s}</p>
 <p>🧨 <b>폭탄 설치</b> (보유 ${boost.x}): ${DESC.x}</p>
 <p>🚀 <b>로켓 설치</b> (보유 ${boost.r}): ${DESC.r}</p>
 <p>🎨 <b>색 지우기</b> (보유 ${boost.c}): ${DESC.c}</p>
 <p>➕ <b>연장</b> (보유 ${boost.p}): ${DESC.p}</p>
-<p>↔ ↕ <b>로켓</b>: 4개를 맞추면 생겨요. 같은 색 3개 이상과 이어 맞추면 가로 또는 세로 한 줄이 터져요.</p>
-<p>✸ <b>폭탄</b>: L자나 T자로 맞추면 생겨요. 같은 색 3개 이상과 이어 맞추면 주변이 크게 터져요.</p>
-<p>★ <b>별</b>: 5개를 맞추면 생겨요. 색이 없어서 옆 블록과 교환해야 터지고, 교환한 블록과 같은 색을 모두 없애요.</p>
+<p>🎁 레벨을 클리어하면 아주 낮은 확률(약 4%)로 부스터가 1개 늘어요. 🛒 상점에서 점수로 더 살 수 있어요.</p>`;
+  const RL=`<p>👆 <b>기본</b>: 옆 블록과 자리를 바꿔서 같은 색을 가로나 세로로 3개 이상 맞추면 터져요. 맞출 수 없는 자리바꿈은 원래대로 돌아와요. 블록을 드래그하거나, 하나를 탭한 뒤 옆 블록을 탭하세요. 선택한 블록을 한 번 더 탭하면 선택이 풀려요.</p>
+<p>🎯 <b>목표</b>: 위쪽에 나온 목표(색 블록 개수, 상자)를 남은 움직임 안에 달성하면 클리어예요. 오른쪽의 주황색 배지가 남은 움직임이에요.</p>
+<p>↔ ↕ <b>로켓</b>: 같은 색 4개를 한 줄로 맞추면 생겨요. 가로로 맞추면 가로 한 줄, 세로로 맞추면 세로 한 줄을 터뜨려요. 로켓은 같은 색 3개 이상과 이어서 맞춰야 터져요.</p>
+<p>✸ <b>폭탄</b>: L자나 T자로 맞추면 생겨요. 4개 일렬 조건과 L/T 조건을 함께 만족하면 로켓 대신 폭탄이 생겨요. 같은 색 3개 이상과 이어서 맞추면 주변이 크게 터져요.</p>
+<p>★ <b>별</b>: 같은 색 5개를 한 줄로 맞추면 생겨요. 색이 없어서 옆 블록과 교환해야 터지고, 교환한 블록과 같은 색을 모두 없애요.</p>
 <p>💥 <b>합체</b>: 특수 블록끼리 교환해요. 로켓+로켓은 십자, 로켓+폭탄은 굵은 십자, 폭탄+폭탄은 아주 넓은 범위가 터져요. 별+로켓/폭탄은 같은 색이 모두 그 블록으로 바뀌어 터지고, 별+별은 전부 사라져요.</p>
+<p>⛓ <b>연쇄</b>: 특수 블록의 효과에 다른 특수 블록이 맞으면 그 블록의 효과도 이어서 터져요.</p>
 <p>📦 <b>상자</b>: 옆에서 블록을 터뜨리거나 특수 효과에 맞으면 숫자가 줄고, 0이 되면 부서져요. 옆에서 동시에 여러 세트가 터지면 세트마다 숫자가 하나씩 줄어요. 교환은 할 수 없어요.</p>
-<p>🧊 <b>얼음 블록</b>(챕터 2·3, 8·9…): 대각선 옆에서 터져도 깨지만 한 단계 더 단단해요.</p>
+<p>🧊 <b>얼음 블록</b>(챕터 2·3, 8·9…): 대각선 옆에서 터져도 깨지지만 한 단계 더 단단해요.</p>
 <p>🪨 <b>돌 블록</b>(챕터 4·5, 10·11…): 한 번에 4개 이상 터질 때만 옆에서 깨져요. 특수 블록의 효과와 부스터는 그대로 통해요.</p>
-<p>🚪 <b>탈출 라운드</b>: 제한 시간 안에 블록을 많이 터뜨려 캐릭터를 문까지 보내요.</p></div></section>`;
-  $('#menu').innerHTML=h;$('#menu').classList.add('on');const cu=$('#menu .cur');if(cu)cu.scrollIntoView({block:'center'});
-  $('#menu').querySelectorAll('.lb').forEach(b=>b.onclick=()=>{level=+b.dataset.l;menuOn=false;$('#menu').classList.remove('on');init()});
+<p>🚪 <b>탈출 라운드</b>(5의 배수 레벨): 제한 시간 안에 블록을 많이 터뜨려 캐릭터를 문까지 보내요. 특수 블록을 만들면 시간이 2초 늘어요.</p>
+<p>🏁 <b>클리어 보너스</b>: 클리어하고 남은 움직임은 그 수만큼 특수 블록으로 바뀌어 하나씩 터져요(움직임 1개당 150점 + 터진 점수). 원래 있던 특수 블록도 함께 터지고, 탈출 라운드는 남은 시간 1초당 20점이에요.</p>
+<p>⭐ <b>점수</b>: 블록 1개 10점이고, 연쇄가 이어질수록 배율이 올라요. 모은 점수는 상점에서 아이템을 사는 데 쓰여요.</p>`;
+  const TB=(k,l)=>`<button class="tab${tab===k?' on':''}" onclick="showHelp('${k}')">${l}</button>`;
+  $('#menu').innerHTML=`<button class="nav" onclick="showMenu()">← 메인</button><h1>📖 설명</h1><div class="tabs">${TB('item','🎒 아이템 설명')}${TB('play','🎮 게임 방법')}</div><section><div class="help">${tab==='play'?RL:IT}</div></section>`;
+  $('#menu').classList.add('on');
 }
 setInterval(()=>{if(esc&&!ended&&!menuOn){timeLeft-=.2;if(timeLeft<=0&&!busy){timeLeft=0;end(false)}hud()}},200);
 addEventListener('resize',()=>{if(!busy&&!menuOn)init()});
